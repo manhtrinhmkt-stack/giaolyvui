@@ -458,8 +458,7 @@ function PlayerGameInner() {
                 onChange={(e) =>
                   setPinInput(e.target.value.replace(/\D/g, "").slice(0, 6))
                 }
-                placeholder="VD: 482915"
-                className="w-full rounded-2xl border-2 border-slate-200 bg-slate-50 px-4 py-3.5 text-center font-display text-3xl font-black tracking-[0.28em] text-slate-900 placeholder:tracking-normal placeholder:font-sans placeholder:text-base placeholder:font-bold placeholder:text-slate-400 focus:border-sky-500 focus:bg-white focus:outline-none focus:ring-4 focus:ring-sky-100"
+                className="w-full rounded-2xl border-2 border-slate-200 bg-slate-50 px-4 py-3.5 text-center font-display text-3xl font-black tracking-[0.28em] text-slate-900 focus:border-sky-500 focus:bg-white focus:outline-none focus:ring-4 focus:ring-sky-100"
               />
             </div>
 
@@ -476,8 +475,7 @@ function PlayerGameInner() {
                 maxLength={20}
                 value={nameInput}
                 onChange={(e) => setNameInput(e.target.value)}
-                placeholder="VD: Minh An, Tê-rê-sa Chi..."
-                className="w-full rounded-2xl border-2 border-slate-200 bg-slate-50 px-4 py-3.5 text-center text-lg font-extrabold text-slate-900 placeholder:text-base placeholder:font-bold placeholder:text-slate-400 focus:border-sky-500 focus:bg-white focus:outline-none focus:ring-4 focus:ring-sky-100"
+                className="w-full rounded-2xl border-2 border-slate-200 bg-slate-50 px-4 py-3.5 text-center text-lg font-extrabold text-slate-900 focus:border-sky-500 focus:bg-white focus:outline-none focus:ring-4 focus:ring-sky-100"
               />
             </div>
 
@@ -557,19 +555,49 @@ function PlayerGameInner() {
   const totalPlayers = Math.max(1, room.players.length);
   const answeredPct = Math.min(100, Math.round((answeredCount / totalPlayers) * 100));
 
+  const isAnsweringView = room.phase === "question" && !hasSubmitted;
+  const isUrgent =
+    room.phase === "question" && timeLeftSec <= 5 && timeLeftSec > 0;
+
   return (
-    <main className="relative min-h-screen flex flex-col overflow-hidden bg-gradient-to-b from-sky-50 via-[#FFFDF7] to-indigo-50/70 text-slate-900">
-      <StageBackdrop mood="player" />
+    <main
+      className={`relative flex flex-col overflow-hidden transition-colors duration-500 ${
+        isAnsweringView
+          ? "h-[100dvh] max-h-[100dvh] touch-manipulation"
+          : "min-h-screen"
+      } ${
+        isUrgent
+          ? "bg-gradient-to-b from-rose-700 via-rose-800 to-orange-800 text-white"
+          : "bg-gradient-to-b from-sky-50 via-[#FFFDF7] to-indigo-50/70 text-slate-900"
+      }`}
+    >
+      <StageBackdrop mood={isUrgent ? "urgent" : "player"} />
 
       {/* Compact Player Header */}
-      <header className="relative z-10 flex items-center justify-between gap-2 bg-white/95 backdrop-blur-sm px-4 py-3 shadow-sm border-b border-slate-200">
+      <header
+        className={`relative z-10 shrink-0 flex items-center justify-between gap-2 backdrop-blur-sm border-b transition-colors duration-500 ${
+          isAnsweringView ? "px-3 py-2 sm:px-4 sm:py-3" : "px-4 py-3"
+        } ${
+          isUrgent
+            ? "bg-black/25 border-white/15 text-white"
+            : "bg-white/95 border-slate-200 text-slate-900 shadow-sm"
+        }`}
+      >
         <div className="flex items-center gap-2.5 min-w-0">
           <span className="text-2xl sm:text-3xl">{displayAvatar}</span>
           <div className="min-w-0">
-            <p className="font-display text-base sm:text-lg font-extrabold text-slate-900 truncate leading-none">
+            <p
+              className={`font-display text-base sm:text-lg font-extrabold truncate leading-none ${
+                isUrgent ? "text-white" : "text-slate-900"
+              }`}
+            >
               {displayName}
             </p>
-            <p className="flex items-center gap-1.5 text-[11px] font-extrabold text-slate-400 mt-0.5">
+            <p
+              className={`flex items-center gap-1.5 text-[11px] font-extrabold mt-0.5 ${
+                isUrgent ? "text-rose-200" : "text-slate-400"
+              }`}
+            >
               <span
                 className={`inline-block h-2 w-2 rounded-full ${
                   connStatus === "connected"
@@ -587,28 +615,50 @@ function PlayerGameInner() {
         </div>
 
         <div className="flex items-center gap-2">
-          <span className="inline-flex items-center gap-1 rounded-full bg-amber-100 px-3 py-1 text-sm font-black text-amber-900 border border-amber-300">
-            <Trophy className="h-3.5 w-3.5 text-amber-600" />
+          <span
+            className={`inline-flex items-center gap-1 rounded-full px-3 py-1 text-sm font-black border ${
+              isUrgent
+                ? "bg-amber-400 text-slate-900 border-amber-200"
+                : "bg-amber-100 text-amber-900 border-amber-300"
+            }`}
+          >
+            <Trophy
+              className={`h-3.5 w-3.5 ${
+                isUrgent ? "text-slate-900" : "text-amber-600"
+              }`}
+            />
             {displayScore.toLocaleString("vi-VN")}
           </span>
 
           <button
             type="button"
             onClick={() => setMuted((m) => !m)}
-            className="flex h-9 w-9 items-center justify-center rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-600 cursor-pointer"
+            className={`flex h-9 w-9 items-center justify-center rounded-xl cursor-pointer ${
+              isUrgent
+                ? "bg-white/15 hover:bg-white/25 text-white"
+                : "bg-slate-100 hover:bg-slate-200 text-slate-600"
+            }`}
             title={muted ? "Bật âm thanh" : "Tắt âm thanh"}
           >
             {muted ? (
-              <VolumeX className="h-4 w-4 text-rose-500" />
+              <VolumeX className="h-4 w-4 text-rose-400" />
             ) : (
-              <Volume2 className="h-4 w-4 text-emerald-600" />
+              <Volume2
+                className={`h-4 w-4 ${
+                  isUrgent ? "text-emerald-300" : "text-emerald-600"
+                }`}
+              />
             )}
           </button>
 
           <button
             type="button"
             onClick={handleLeave}
-            className="flex h-9 w-9 items-center justify-center rounded-xl bg-slate-100 hover:bg-rose-100 text-slate-500 hover:text-rose-600 cursor-pointer"
+            className={`flex h-9 w-9 items-center justify-center rounded-xl cursor-pointer ${
+              isUrgent
+                ? "bg-white/15 hover:bg-rose-500 text-white"
+                : "bg-slate-100 hover:bg-rose-100 text-slate-500 hover:text-rose-600"
+            }`}
             title="Rời phòng"
           >
             <LogOut className="h-4 w-4" />
@@ -617,7 +667,13 @@ function PlayerGameInner() {
       </header>
 
       {/* Main Player Area */}
-      <div className="relative z-10 flex-1 flex flex-col justify-center px-4 py-6 max-w-2xl w-full mx-auto">
+      <div
+        className={`relative z-10 flex-1 flex flex-col max-w-2xl w-full mx-auto ${
+          isAnsweringView
+            ? "min-h-0 px-3 py-2.5 sm:px-4 sm:py-5 justify-between"
+            : "justify-center px-4 py-6"
+        }`}
+      >
         {/* ---------------- LOBBY WAITING ---------------- */}
         {room.phase === "lobby" && (
           <div className="rounded-3xl bg-white p-7 sm:p-10 text-center shadow-xl border-2 border-sky-200 space-y-5 animate-pop-in">
@@ -672,28 +728,38 @@ function PlayerGameInner() {
 
         {/* ---------------- QUESTION ANSWERING ---------------- */}
         {room.phase === "question" && currentQuestion && (
-          <div className="space-y-4">
-            <div className="space-y-1.5">
+          <div
+            className={
+              !hasSubmitted
+                ? "flex-1 min-h-0 flex flex-col gap-2.5 sm:gap-4"
+                : "space-y-4"
+            }
+          >
+            <div className="shrink-0 space-y-1.5">
               <div className="flex items-center justify-between text-xs sm:text-sm font-extrabold">
-                <span className="text-indigo-700">
+                <span className={isUrgent ? "text-amber-200" : "text-indigo-700"}>
                   Câu {room.currentQuestionIndex + 1} /{" "}
                   {room.quiz.questions.length}
                 </span>
                 <span
-                  className={`inline-flex items-center gap-1 ${
-                    timeLeftSec <= 5
-                      ? "text-rose-600 animate-pulse"
+                  className={`inline-flex items-center gap-1 rounded-full px-2.5 py-0.5 ${
+                    isUrgent
+                      ? "bg-amber-400 text-slate-900 font-black animate-urgent-shake shadow"
                       : "text-slate-600"
                   }`}
                 >
-                  <Clock className="h-4 w-4" />
+                  <Clock className="h-3.5 w-3.5" />
                   Còn {timeLeftSec} giây
                 </span>
               </div>
-              <div className="h-3 w-full overflow-hidden rounded-full bg-slate-200">
+              <div
+                className={`h-2.5 sm:h-3 w-full overflow-hidden rounded-full ${
+                  isUrgent ? "bg-black/30" : "bg-slate-200"
+                }`}
+              >
                 <div
                   className={`h-full rounded-full transition-all duration-100 ${
-                    timeLeftSec <= 5 ? "bg-rose-500" : "bg-sky-500"
+                    isUrgent ? "bg-amber-300" : "bg-sky-500"
                   }`}
                   style={{ width: `${timePercent}%` }}
                 />
@@ -702,7 +768,7 @@ function PlayerGameInner() {
 
             {!hasSubmitted ? (
               <>
-                {/* Progressive image if image_reveal mode */}
+                {/* Progressive image if image_reveal mode (fits neatly inside mobile 100dvh) */}
                 {currentQuestion.type === "image_reveal" &&
                   currentQuestion.imageUrl && (
                     <ProgressiveImageReveal
@@ -711,17 +777,28 @@ function PlayerGameInner() {
                       progress={elapsedProgress}
                       revealed={false}
                       seed={currentQuestion.id}
-                      compact
+                      mobileFit
                     />
                   )}
 
-                <div className="rounded-3xl bg-white p-5 sm:p-6 text-center shadow-lg border-2 border-indigo-100 animate-pop-in">
-                  <h2 className="font-reading text-xl sm:text-2xl font-bold text-slate-900 leading-snug">
+                <div
+                  className={`shrink-0 rounded-2xl sm:rounded-3xl bg-white px-3.5 py-3 sm:p-6 text-center shadow-lg border-2 animate-pop-in ${
+                    isUrgent ? "border-amber-300" : "border-indigo-100"
+                  }`}
+                >
+                  <h2 className="font-reading text-[15px] sm:text-2xl font-bold text-slate-900 leading-snug line-clamp-3 sm:line-clamp-none">
                     {currentQuestion.prompt}
                   </h2>
                 </div>
 
-                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
+                {/* Zero-scroll 2x2 grid on Mobile (or 2 stacked big tiles for True/False) */}
+                <div
+                  className={`flex-1 min-h-0 grid gap-2.5 sm:gap-3.5 ${
+                    currentQuestion.options.length === 2
+                      ? "grid-cols-1 sm:grid-cols-2"
+                      : "grid-cols-2"
+                  }`}
+                >
                   {currentQuestion.options.map((opt, idx) => {
                     const style = getAnswerStyle(currentQuestion, idx);
                     return (
@@ -730,12 +807,12 @@ function PlayerGameInner() {
                         style={{ animationDelay: `${80 + idx * 75}ms` }}
                         type="button"
                         onClick={() => handleSelectAnswer(idx)}
-                        className={`animate-card-enter btn-3d flex items-center gap-3.5 rounded-2xl p-4 sm:p-5 text-left text-white shadow-lg border-b-4 cursor-pointer ${style.bg} ${style.border}`}
+                        className={`animate-card-enter btn-3d h-full min-h-0 flex flex-col sm:flex-row items-center justify-center sm:justify-start gap-1.5 sm:gap-3.5 rounded-2xl p-2.5 sm:p-5 text-center sm:text-left text-white shadow-lg border-b-4 cursor-pointer overflow-hidden ${style.bg} ${style.border}`}
                       >
-                        <span className="flex h-12 w-12 shrink-0 items-center justify-center rounded-xl bg-black/20 font-display text-2xl font-black">
+                        <span className="flex h-9 w-9 sm:h-12 sm:w-12 shrink-0 items-center justify-center rounded-xl bg-black/20 font-display text-lg sm:text-2xl font-black">
                           {style.shape}
                         </span>
-                        <span className="font-reading text-base sm:text-xl font-bold leading-snug">
+                        <span className="font-reading text-sm sm:text-xl font-bold leading-tight line-clamp-3 break-words">
                           {opt}
                         </span>
                       </button>
@@ -833,11 +910,9 @@ function PlayerGameInner() {
                     : "Tiếc Quá! Cố Lên Nhé"}
                 </h2>
                 <div className="rounded-2xl bg-black/15 px-4 py-3 text-sm sm:text-base font-bold">
-                  Đáp án đúng là:{" "}
+                  Đáp án đúng:{" "}
                   <span className="font-extrabold text-amber-200">
-                    {currentQuestion.type === "true_false"
-                      ? currentQuestion.options[currentQuestion.correctIndex]
-                      : `${getAnswerStyle(currentQuestion, currentQuestion.correctIndex).label}. ${currentQuestion.options[currentQuestion.correctIndex]}`}
+                    {currentQuestion.options[currentQuestion.correctIndex]}
                   </span>
                 </div>
               </div>

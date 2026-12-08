@@ -305,6 +305,39 @@ export async function createCustomQuiz(
   return { ok: true };
 }
 
+export async function updateCustomQuiz(
+  quiz: QuizSet,
+  ownerId: string
+): Promise<{ ok: boolean; error?: string }> {
+  const withOwner: QuizSet = { ...quiz, ownerId };
+  const existing = loadCustomQuizzesLocal(ownerId);
+  saveCustomQuizzesLocal(
+    ownerId,
+    existing.map((q) => (q.id === quiz.id ? withOwner : q))
+  );
+
+  const supabase = getSupabaseClient();
+  if (!supabase) return { ok: true };
+
+  const { error } = await supabase
+    .from("quizzes")
+    .update({
+      title: quiz.title,
+      subtitle: quiz.subtitle,
+      category: quiz.category,
+      badge_color: quiz.badgeColor,
+      icon: quiz.icon,
+      questions: quiz.questions,
+    })
+    .eq("id", quiz.id)
+    .eq("owner_id", ownerId);
+
+  if (error) {
+    return { ok: false, error: error.message };
+  }
+  return { ok: true };
+}
+
 export async function removeCustomQuiz(
   quizId: string,
   ownerId: string

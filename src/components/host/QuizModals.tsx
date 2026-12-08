@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import {
   X,
   Plus,
@@ -13,6 +13,7 @@ import {
   Upload,
   Grid2x2,
   Sparkles,
+  Pencil,
 } from "lucide-react";
 import {
   getAnswerStyle,
@@ -47,14 +48,18 @@ function getQuestionTypeBadge(q: QuizQuestion) {
 
 interface PreviewModalProps {
   quiz: QuizSet | null;
+  isCustom?: boolean;
   onClose: () => void;
   onStartHost: (quiz: QuizSet) => void;
+  onEditQuiz?: (quiz: QuizSet, cloneAsNew: boolean) => void;
 }
 
 export function QuizPreviewModal({
   quiz,
+  isCustom = false,
   onClose,
   onStartHost,
+  onEditQuiz,
 }: PreviewModalProps) {
   if (!quiz) return null;
 
@@ -162,7 +167,7 @@ export function QuizPreviewModal({
         </div>
 
         {/* Footer */}
-        <div className="flex items-center justify-end gap-3 border-t border-slate-100 px-6 py-4 bg-white">
+        <div className="flex flex-wrap items-center justify-end gap-2.5 border-t border-slate-100 px-6 py-4 bg-white">
           <button
             type="button"
             onClick={onClose}
@@ -170,6 +175,19 @@ export function QuizPreviewModal({
           >
             Đóng lại
           </button>
+          {onEditQuiz && (
+            <button
+              type="button"
+              onClick={() => {
+                onClose();
+                onEditQuiz(quiz, !isCustom);
+              }}
+              className="inline-flex items-center gap-1.5 rounded-xl bg-slate-100 hover:bg-indigo-50 px-4 py-2.5 text-sm font-extrabold text-slate-700 hover:text-indigo-700 border border-slate-200 cursor-pointer"
+            >
+              <Pencil className="h-4 w-4" />
+              {isCustom ? "Chỉnh sửa bộ đề" : "Nhân bản & Sửa"}
+            </button>
+          )}
           <button
             type="button"
             onClick={() => {
@@ -188,8 +206,12 @@ export function QuizPreviewModal({
 
 interface CreateQuizModalProps {
   open: boolean;
+  /** When provided, pre-fills the editor to edit an existing quiz (or clone a sample quiz) */
+  initialQuiz?: QuizSet | null;
+  /** True when editing an existing custom quiz in-place; false when creating/cloning a new quiz */
+  isEditing?: boolean;
   onClose: () => void;
-  onSave: (quiz: QuizSet) => void;
+  onSave: (quiz: QuizSet, isUpdate: boolean) => void;
 }
 
 function emptyQuestion(type: QuestionType = "multiple_choice"): QuizQuestion {
@@ -262,6 +284,8 @@ function compressImageFile(file: File): Promise<string> {
 
 export function CreateQuizModal({
   open,
+  initialQuiz = null,
+  isEditing = false,
   onClose,
   onSave,
 }: CreateQuizModalProps) {
@@ -270,6 +294,29 @@ export function CreateQuizModal({
   const [category, setCategory] = useState("Giáo Lý Tự Soạn");
   const [questions, setQuestions] = useState<QuizQuestion[]>([emptyQuestion()]);
   const [error, setError] = useState("");
+
+  useEffect(() => {
+    if (!open) return;
+    setError("");
+    if (initialQuiz) {
+      setTitle(isEditing ? initialQuiz.title : `${initialQuiz.title} (Bản sao)`);
+      setSubtitle(initialQuiz.subtitle || "");
+      setCategory(initialQuiz.category || "Giáo Lý Tự Soạn");
+      setQuestions(
+        initialQuiz.questions.length > 0
+          ? initialQuiz.questions.map((q) => ({
+              ...q,
+              options: [...q.options],
+            }))
+          : [emptyQuestion()]
+      );
+    } else {
+      setTitle("");
+      setSubtitle("");
+      setCategory("Giáo Lý Tự Soạn");
+      setQuestions([emptyQuestion()]);
+    }
+  }, [open, initialQuiz, isEditing]);
 
   if (!open) return null;
 
@@ -374,13 +421,17 @@ export function CreateQuizModal({
 
     const hasImageReveal = questions.some((q) => q.type === "image_reveal");
 
-    const newQuiz: QuizSet = {
-      id: `custom-${Date.now()}`,
+    const savedQuiz: QuizSet = {
+      id: isEditing && initialQuiz ? initialQuiz.id : `custom-${Date.now()}`,
+      ownerId: isEditing && initialQuiz ? initialQuiz.ownerId : undefined,
       title: title.trim(),
       subtitle: subtitle.trim() || "Bộ câu hỏi Giáo Lý do quản trò tự soạn",
       category: category.trim() || "Tự soạn",
-      badgeColor: "bg-violet-100 text-violet-800 border-violet-300",
-      icon: hasImageReveal ? "🖼️" : "✏️",
+      badgeColor:
+        isEditing && initialQuiz
+          ? initialQuiz.badgeColor
+          : "bg-violet-100 text-violet-800 border-violet-300",
+      icon: hasImageReveal ? "🖼️" : isEditing && initialQuiz ? initialQuiz.icon : "✏️",
       questions: questions.map((q) => ({
         ...q,
         type: q.type || "multiple_choice",
@@ -393,10 +444,7 @@ export function CreateQuizModal({
       })),
     };
 
-    onSave(newQuiz);
-    setTitle("");
-    setSubtitle("");
-    setQuestions([emptyQuestion()]);
+    onSave(savedQuiz, Boolean(isEditing && initialQuiz));
     setError("");
     onClose();
   };
@@ -411,7 +459,11 @@ export function CreateQuizModal({
         <div className="flex items-center justify-between border-b border-slate-100 px-6 py-4 bg-indigo-50/60">
           <div>
             <h3 className="font-display text-xl font-extrabold text-slate-900">
-              Soạn Bộ Câu Hỏi Giáo Lý Mới
+              {isEditing
+                ? "Chỉnh Sửa Bộ Câu Hỏi"
+                : initialQuiz
+                  ? "Nhân Bản & Chỉnh Sửa Bộ Câu Hỏi"
+                  : "Soạn Bộ Câu Hỏi Giáo Lý Mới"}
             </h3>
             <p className="text-xs font-bold text-slate-500">
               Hỗ trợ kết hợp Trắc nghiệm, Đúng/Sai và Đoán hình hiện ra từ từ — lưu riêng vào tài khoản của bạn
@@ -811,7 +863,7 @@ export function CreateQuizModal({
             type="submit"
             className="btn-3d rounded-xl bg-emerald-500 hover:bg-emerald-400 px-6 py-2.5 text-sm font-extrabold text-white border-b-4 border-emerald-700 cursor-pointer"
           >
-            Lưu Bộ Câu Hỏi
+            {isEditing ? "Lưu Thay Đổi" : "Lưu Bộ Câu Hỏi"}
           </button>
         </div>
       </form>

@@ -103,8 +103,11 @@ export default function HomePage() {
 
                 <form onSubmit={handleQuickJoin} className="mt-6 space-y-3">
                   <div>
-                    <label htmlFor="quick-pin" className="sr-only">
-                      Mã phòng 6 số
+                    <label
+                      htmlFor="quick-pin"
+                      className="block text-xs font-extrabold uppercase tracking-wider text-slate-500 mb-1.5"
+                    >
+                      Mã Phòng (6 số)
                     </label>
                     <input
                       id="quick-pin"
@@ -117,8 +120,7 @@ export default function HomePage() {
                           e.target.value.replace(/\D/g, "").slice(0, 6)
                         )
                       }
-                      placeholder="Nhập mã phòng (VD: 123456)"
-                      className="w-full rounded-2xl border-2 border-slate-200 bg-slate-50 px-4 py-3.5 text-center font-display text-2xl font-extrabold tracking-[0.25em] text-slate-900 placeholder:tracking-normal placeholder:font-sans placeholder:text-base placeholder:font-bold placeholder:text-slate-400 focus:border-sky-500 focus:bg-white focus:outline-none focus:ring-4 focus:ring-sky-100 transition-all"
+                      className="w-full rounded-2xl border-2 border-slate-200 bg-slate-50 px-4 py-3.5 text-center font-display text-2xl font-extrabold tracking-[0.25em] text-slate-900 focus:border-sky-500 focus:bg-white focus:outline-none focus:ring-4 focus:ring-sky-100 transition-all"
                     />
                   </div>
                   <button

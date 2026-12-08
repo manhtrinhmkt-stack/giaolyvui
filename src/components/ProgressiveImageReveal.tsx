@@ -13,6 +13,7 @@ interface ProgressiveImageRevealProps {
   /** Deterministic seed (question.id) so Host and all phones open the exact same tiles */
   seed: string;
   compact?: boolean;
+  mobileFit?: boolean;
 }
 
 const TILE_COUNT = 12; // 4 columns x 3 rows
@@ -52,6 +53,7 @@ export function ProgressiveImageReveal({
   revealed = false,
   seed,
   compact = false,
+  mobileFit = false,
 }: ProgressiveImageRevealProps) {
   const clamped = Math.max(0, Math.min(1, progress));
 
@@ -77,8 +79,12 @@ export function ProgressiveImageReveal({
 
   return (
     <div
-      className={`relative mx-auto w-full overflow-hidden rounded-2xl bg-slate-900 shadow-xl border-4 border-white/80 ${
-        compact ? "max-w-md aspect-[16/9]" : "max-w-xl aspect-[16/9]"
+      className={`relative mx-auto overflow-hidden rounded-2xl bg-slate-900 shadow-xl border-4 border-white/80 ${
+        mobileFit
+          ? "h-[22dvh] sm:h-auto w-auto sm:w-full max-w-full sm:max-w-md aspect-[16/9] shrink-0"
+          : compact
+            ? "w-full max-w-md aspect-[16/9]"
+            : "w-full max-w-xl aspect-[16/9]"
       }`}
     >
       {/* Underlying image */}

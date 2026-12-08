@@ -33,6 +33,8 @@ import {
   Maximize2,
   Minimize2,
   UserCog,
+  Pencil,
+  CopyPlus,
 } from "lucide-react";
 import {
   getAnswerStyle,
@@ -55,6 +57,7 @@ import {
   removeCustomQuiz,
   RoomChannelHandle,
   sendHostMessage,
+  updateCustomQuiz,
 } from "@/lib/gameTransport";
 import {
   getCurrentHostUser,
@@ -95,6 +98,8 @@ export default function HostPage() {
 
   const [previewQuiz, setPreviewQuiz] = useState<QuizSet | null>(null);
   const [createOpen, setCreateOpen] = useState(false);
+  const [editingQuiz, setEditingQuiz] = useState<QuizSet | null>(null);
+  const [isEditingExisting, setIsEditingExisting] = useState(false);
   const [profileOpen, setProfileOpen] = useState(false);
   const [creatingRoom, setCreatingRoom] = useState(false);
 
@@ -729,14 +734,38 @@ export default function HostPage() {
     setTimeout(() => setCopiedLink(false), 1800);
   };
 
-  const handleSaveCustomQuiz = async (quiz: QuizSet) => {
+  const openNewQuizModal = () => {
+    setEditingQuiz(null);
+    setIsEditingExisting(false);
+    setCreateOpen(true);
+  };
+
+  const openEditQuizModal = (quiz: QuizSet, cloneAsNew: boolean) => {
+    setEditingQuiz(quiz);
+    setIsEditingExisting(!cloneAsNew);
+    setCreateOpen(true);
+  };
+
+  const handleSaveCustomQuiz = async (quiz: QuizSet, isUpdate: boolean) => {
     if (!hostUser) return;
-    setCustomQuizzes((prev) => [quiz, ...prev]);
-    const res = await createCustomQuiz(quiz, hostUser.id);
-    if (!res.ok && res.error) {
-      setDbNotice(
-        `Đã lưu bộ câu hỏi tạm trên máy, nhưng chưa lưu lên Supabase được (${res.error}).`
+    if (isUpdate) {
+      setCustomQuizzes((prev) =>
+        prev.map((q) => (q.id === quiz.id ? quiz : q))
       );
+      const res = await updateCustomQuiz(quiz, hostUser.id);
+      if (!res.ok && res.error) {
+        setDbNotice(
+          `Đã cập nhật bộ câu hỏi trên máy, nhưng chưa đồng bộ lên Supabase được (${res.error}).`
+        );
+      }
+    } else {
+      setCustomQuizzes((prev) => [quiz, ...prev]);
+      const res = await createCustomQuiz(quiz, hostUser.id);
+      if (!res.ok && res.error) {
+        setDbNotice(
+          `Đã lưu bộ câu hỏi tạm trên máy, nhưng chưa lưu lên Supabase được (${res.error}).`
+        );
+      }
     }
   };
 
@@ -787,14 +816,33 @@ export default function HostPage() {
             >
               {quiz.category}
             </span>
-            {isCustom && (
+            {isCustom ? (
+              <>
+                <button
+                  type="button"
+                  onClick={() => openEditQuizModal(quiz, false)}
+                  className="rounded-lg p-1.5 text-slate-400 hover:bg-indigo-50 hover:text-indigo-600 cursor-pointer"
+                  title="Chỉnh sửa bộ câu hỏi"
+                >
+                  <Pencil className="h-4 w-4" />
+                </button>
+                <button
+                  type="button"
+                  onClick={() => handleDeleteCustomQuiz(quiz.id)}
+                  className="rounded-lg p-1.5 text-slate-400 hover:bg-rose-50 hover:text-rose-600 cursor-pointer"
+                  title="Xóa bộ câu hỏi"
+                >
+                  <Trash2 className="h-4 w-4" />
+                </button>
+              </>
+            ) : (
               <button
                 type="button"
-                onClick={() => handleDeleteCustomQuiz(quiz.id)}
-                className="rounded-lg p-1.5 text-slate-400 hover:bg-rose-50 hover:text-rose-600 cursor-pointer"
-                title="Xóa bộ câu hỏi"
+                onClick={() => openEditQuizModal(quiz, true)}
+                className="rounded-lg p-1.5 text-slate-400 hover:bg-indigo-50 hover:text-indigo-600 cursor-pointer"
+                title="Nhân bản bộ mẫu này để chỉnh sửa theo ý bạn"
               >
-                <Trash2 className="h-4 w-4" />
+                <CopyPlus className="h-4 w-4" />
               </button>
             )}
           </div>
@@ -885,7 +933,7 @@ export default function HostPage() {
             <div className="flex flex-wrap items-center gap-2">
               <button
                 type="button"
-                onClick={() => setCreateOpen(true)}
+                onClick={openNewQuizModal}
                 className="btn-3d inline-flex items-center gap-2 rounded-2xl bg-indigo-600 hover:bg-indigo-500 px-4 py-2.5 text-sm font-bold text-white border-b-4 border-indigo-800 shadow-md cursor-pointer"
               >
                 <Plus className="h-4 w-4" />
@@ -962,7 +1010,7 @@ export default function HostPage() {
                 </p>
                 <button
                   type="button"
-                  onClick={() => setCreateOpen(true)}
+                  onClick={openNewQuizModal}
                   className="btn-3d inline-flex items-center gap-2 rounded-xl bg-indigo-600 hover:bg-indigo-500 px-4 py-2.5 text-sm font-bold text-white border-b-4 border-indigo-800 cursor-pointer"
                 >
                   <Plus className="h-4 w-4" />
@@ -993,13 +1041,23 @@ export default function HostPage() {
 
         <QuizPreviewModal
           quiz={previewQuiz}
+          isCustom={Boolean(
+            previewQuiz && customQuizzes.some((q) => q.id === previewQuiz.id)
+          )}
           onClose={() => setPreviewQuiz(null)}
           onStartHost={startHostingQuiz}
+          onEditQuiz={openEditQuizModal}
         />
 
         <CreateQuizModal
           open={createOpen}
-          onClose={() => setCreateOpen(false)}
+          initialQuiz={editingQuiz}
+          isEditing={isEditingExisting}
+          onClose={() => {
+            setCreateOpen(false);
+            setEditingQuiz(null);
+            setIsEditingExisting(false);
+          }}
           onSave={handleSaveCustomQuiz}
         />
 
