@@ -85,6 +85,31 @@ export const soundFX = {
     playTone(240, 0.28, "sawtooth", 0.09, 0.14);
   },
 
+  drumroll(muted = false, durationSec = 1.4) {
+    if (muted) return;
+    const steps = Math.max(8, Math.floor(durationSec * 14));
+    for (let i = 0; i < steps; i++) {
+      const progress = i / steps;
+      const t = progress * durationSec;
+      const freq = 135 + progress * 110 + (i % 2 === 0 ? 12 : -6);
+      const gain = 0.05 + progress * 0.09;
+      playTone(freq, 0.06, "triangle", gain, t);
+    }
+  },
+
+  podiumStep(muted = false, rank: 2 | 3) {
+    if (muted) return;
+    if (rank === 3) {
+      playTone(440, 0.14, "triangle", 0.16, 0);
+      playTone(554.37, 0.16, "triangle", 0.17, 0.11);
+      playTone(659.25, 0.28, "triangle", 0.18, 0.22);
+    } else {
+      playTone(523.25, 0.14, "triangle", 0.16, 0);
+      playTone(659.25, 0.16, "triangle", 0.17, 0.11);
+      playTone(783.99, 0.3, "triangle", 0.19, 0.22);
+    }
+  },
+
   fanfare(muted = false) {
     if (muted) return;
     const notes = [523.25, 659.25, 783.99, 1046.5, 783.99, 1046.5];

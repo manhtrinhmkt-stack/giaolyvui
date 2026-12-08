@@ -48,7 +48,7 @@ export default function HomePage() {
                 Giáo Lý <span className="text-sky-600">Vui!</span>
               </h1>
               <p className="text-xs font-bold text-slate-500 mt-0.5">
-                Đố vui trực tiếp cho Thiếu Nhi Thánh Thể
+                Đố vui trực tuyến
               </p>
             </div>
           </div>
@@ -183,7 +183,7 @@ export default function HomePage() {
 
         {/* Footer */}
         <footer className="text-center text-xs font-bold text-slate-400 pb-2">
-          Giáo Lý Vui! — Trò chơi sinh hoạt &amp; ôn tập Giáo Lý trực tiếp
+          Sản phẩm thuộc Xứ Đoàn Giêrônimô - Giáo Xứ Tân Thành
         </footer>
       </div>
     </main>

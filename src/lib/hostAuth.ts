@@ -227,3 +227,76 @@ export async function signOutHost(): Promise<void> {
   }
   saveLocalSession(null);
 }
+
+export async function updateHostDisplayName(
+  newDisplayName: string
+): Promise<{ user?: HostUser; error?: string }> {
+  const cleanName = newDisplayName.trim();
+  if (!cleanName) {
+    return { error: "Vui lòng nhập tên hiển thị mới." };
+  }
+  if (cleanName.length > 50) {
+    return { error: "Tên hiển thị tối đa 50 ký tự." };
+  }
+
+  const supabase = getSupabaseClient();
+  if (supabase) {
+    const { data, error } = await supabase.auth.updateUser({
+      data: { display_name: cleanName },
+    });
+    if (error) {
+      return { error: translateAuthError(error.message) };
+    }
+    if (!data.user) {
+      return { error: "Không thể cập nhật tên lúc này." };
+    }
+    return { user: mapSupabaseUser(data.user) };
+  }
+
+  // Local fallback
+  const session = loadLocalSession();
+  if (!session) {
+    return { error: "Phiên đăng nhập đã hết hạn." };
+  }
+  const updatedSession: HostUser = { ...session, displayName: cleanName };
+  saveLocalSession(updatedSession);
+  const users = loadLocalUsers();
+  saveLocalUsers(
+    users.map((u) =>
+      u.id === session.id ? { ...u, displayName: cleanName } : u
+    )
+  );
+  return { user: updatedSession };
+}
+
+export async function updateHostPassword(
+  newPassword: string
+): Promise<{ ok: boolean; error?: string }> {
+  if (newPassword.length < 6) {
+    return { ok: false, error: "Mật khẩu mới cần có ít nhất 6 ký tự." };
+  }
+
+  const supabase = getSupabaseClient();
+  if (supabase) {
+    const { error } = await supabase.auth.updateUser({
+      password: newPassword,
+    });
+    if (error) {
+      return { ok: false, error: translateAuthError(error.message) };
+    }
+    return { ok: true };
+  }
+
+  // Local fallback
+  const session = loadLocalSession();
+  if (!session) {
+    return { ok: false, error: "Phiên đăng nhập đã hết hạn." };
+  }
+  const users = loadLocalUsers();
+  saveLocalUsers(
+    users.map((u) =>
+      u.id === session.id ? { ...u, password: newPassword } : u
+    )
+  );
+  return { ok: true };
+}

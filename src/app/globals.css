@@ -1,7 +1,8 @@
 @import "tailwindcss";
 
 @theme inline {
-  --font-sans: var(--font-nunito), "Nunito", ui-sans-serif, system-ui, sans-serif;
+  --font-sans: var(--font-be-vietnam), "Be Vietnam Pro", ui-sans-serif, system-ui, sans-serif;
+  --font-reading: var(--font-be-vietnam), "Be Vietnam Pro", ui-sans-serif, system-ui, sans-serif;
   --font-display: var(--font-baloo), "Baloo 2", ui-rounded, system-ui, sans-serif;
 }
 
@@ -114,8 +115,28 @@
   animation: pointsBounce 0.55s cubic-bezier(0.22, 1, 0.36, 1) forwards;
 }
 
+@keyframes spotlightPulse {
+  0%,
+  100% {
+    box-shadow: 0 0 0 0 rgba(251, 191, 36, 0.55);
+    transform: scale(1);
+  }
+  50% {
+    box-shadow: 0 0 42px 14px rgba(251, 191, 36, 0.45);
+    transform: scale(1.04);
+  }
+}
+
+.animate-spotlight-pulse {
+  animation: spotlightPulse 0.9s ease-in-out infinite;
+}
+
 .font-display {
   font-family: var(--font-display);
+}
+
+.font-reading {
+  font-family: var(--font-reading);
 }
 
 /* Tactile chunky 3D button feel for kids */

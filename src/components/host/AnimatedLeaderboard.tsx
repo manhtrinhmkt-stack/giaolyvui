@@ -141,7 +141,7 @@ export function AnimatedLeaderboard({
 
               <div className="min-w-0">
                 <div className="flex items-center gap-2">
-                  <p className="font-display text-lg sm:text-xl font-extrabold truncate">
+                  <p className="font-reading text-lg sm:text-xl font-bold truncate">
                     {player.name}
                   </p>
 

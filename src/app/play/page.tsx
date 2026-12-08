@@ -701,7 +701,7 @@ function PlayerGameInner() {
                   )}
 
                 <div className="rounded-3xl bg-white p-5 sm:p-6 text-center shadow-lg border-2 border-indigo-100 animate-pop-in">
-                  <h2 className="font-display text-xl sm:text-2xl font-extrabold text-slate-900 leading-snug">
+                  <h2 className="font-reading text-xl sm:text-2xl font-bold text-slate-900 leading-snug">
                     {currentQuestion.prompt}
                   </h2>
                 </div>
@@ -719,7 +719,7 @@ function PlayerGameInner() {
                         <span className="flex h-12 w-12 shrink-0 items-center justify-center rounded-xl bg-black/20 font-display text-2xl font-black">
                           {style.shape}
                         </span>
-                        <span className="font-display text-lg sm:text-xl font-extrabold leading-tight">
+                        <span className="font-reading text-base sm:text-xl font-bold leading-snug">
                           {opt}
                         </span>
                       </button>
@@ -760,7 +760,7 @@ function PlayerGameInner() {
                             .shape
                         }
                       </span>
-                      <p className="font-display text-base sm:text-lg font-extrabold text-slate-900 leading-snug pt-1">
+                      <p className="font-reading text-base sm:text-lg font-bold text-slate-900 leading-snug pt-1">
                         {currentQuestion.options[submittedAnswerIndex]}
                       </p>
                     </div>

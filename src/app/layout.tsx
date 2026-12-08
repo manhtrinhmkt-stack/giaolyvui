@@ -1,11 +1,11 @@
 import type { Metadata } from "next";
-import { Baloo_2, Nunito } from "next/font/google";
+import { Baloo_2, Be_Vietnam_Pro } from "next/font/google";
 import "./globals.css";
 
-const nunito = Nunito({
+const beVietnam = Be_Vietnam_Pro({
   subsets: ["latin", "vietnamese"],
-  weight: ["500", "600", "700", "800", "900"],
-  variable: "--font-nunito",
+  weight: ["400", "500", "600", "700", "800"],
+  variable: "--font-be-vietnam",
 });
 
 const baloo = Baloo_2({
@@ -15,9 +15,9 @@ const baloo = Baloo_2({
 });
 
 export const metadata: Metadata = {
-  title: "Giáo Lý Vui! — Trò Chơi Trắc Nghiệm Thiếu Nhi",
+  title: "Giáo Lý Vui! — Đố Vui Trực Tuyến",
   description:
-    "Hệ thống trò chơi trắc nghiệm Giáo Lý trực tiếp theo mã phòng dành cho Thiếu Nhi Thánh Thể.",
+    "Sản phẩm thuộc Xứ Đoàn Giêrônimô - Giáo Xứ Tân Thành. Hệ thống trò chơi trắc nghiệm Giáo Lý trực tuyến.",
 };
 
 export default function RootLayout({
@@ -26,7 +26,10 @@ export default function RootLayout({
   children: React.ReactNode;
 }>) {
   return (
-    <html lang="vi" className={`${nunito.variable} ${baloo.variable}`}>
+    <html
+      lang="vi"
+      className={`${beVietnam.variable} ${baloo.variable}`}
+    >
       <body className="font-sans antialiased min-h-screen bg-[#FFFDF7] text-slate-800 selection:bg-amber-200 selection:text-slate-900">
         {children}
       </body>
