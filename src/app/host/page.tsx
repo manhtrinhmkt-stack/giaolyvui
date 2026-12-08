@@ -61,7 +61,9 @@ import {
   onHostAuthChange,
   signOutHost,
 } from "@/lib/hostAuth";
-import { soundFX } from "@/lib/sounds";
+import { bgm, soundFX } from "@/lib/sounds";
+import { StageBackdrop, StageMood } from "@/components/StageBackdrop";
+import { CircularTimer } from "@/components/CircularTimer";
 import {
   CreateQuizModal,
   QuizPreviewModal,
@@ -117,7 +119,30 @@ export default function HostPage() {
 
   useEffect(() => {
     mutedRef.current = muted;
+    bgm.setMuted(muted);
   }, [muted]);
+
+  // Background Music choreography synced to game phase
+  useEffect(() => {
+    if (!room) {
+      bgm.stop();
+      return;
+    }
+    if (room.phase === "lobby") {
+      bgm.startLobby(mutedRef.current);
+    } else if (room.phase === "question") {
+      bgm.startQuestion(mutedRef.current);
+    } else {
+      bgm.stop();
+    }
+  }, [room?.phase, room?.currentQuestionIndex, room?.pin]);
+
+  // Stop music cleanly on unmount
+  useEffect(() => {
+    return () => {
+      bgm.stop();
+    };
+  }, []);
 
   useEffect(() => {
     if (typeof window !== "undefined") {
@@ -470,6 +495,7 @@ export default function HostPage() {
       setTimeLeftMs(remaining);
 
       const secLeft = Math.ceil(remaining / 1000);
+      bgm.setUrgent(secLeft <= 5 && secLeft > 0);
       if (secLeft <= 5 && secLeft >= 1 && secLeft !== lastTickSecRef.current) {
         lastTickSecRef.current = secLeft;
         soundFX.tick(mutedRef.current);
@@ -1002,10 +1028,21 @@ export default function HostPage() {
     ? Math.max(0, Math.min(1, 1 - timeLeftMs / totalTimeMs))
     : 0;
 
+  const isUrgent = room.phase === "question" && timeLeftSec <= 5 && timeLeftSec > 0;
+  const stageMood: StageMood = isUrgent ? "urgent" : room.phase;
+
   return (
-    <main className="min-h-screen flex flex-col bg-gradient-to-br from-indigo-700 via-indigo-800 to-violet-900 text-white font-reading">
+    <main
+      className={`relative min-h-screen flex flex-col overflow-hidden text-white font-reading transition-colors duration-700 ${
+        isUrgent
+          ? "bg-gradient-to-br from-rose-900 via-indigo-900 to-violet-950"
+          : "bg-gradient-to-br from-indigo-700 via-indigo-800 to-violet-900"
+      }`}
+    >
+      <StageBackdrop mood={stageMood} />
+
       {/* Persistent Top Stage HUD */}
-      <header className="flex flex-wrap items-center justify-between gap-3 border-b border-white/10 bg-black/15 px-4 py-3 sm:px-6 backdrop-blur-md">
+      <header className="relative z-10 flex flex-wrap items-center justify-between gap-3 border-b border-white/10 bg-black/15 px-4 py-3 sm:px-6 backdrop-blur-md">
         <div className="flex items-center gap-3 min-w-0">
           <span className="text-2xl shrink-0">{room.quiz.icon}</span>
           <div className="min-w-0">
@@ -1101,7 +1138,7 @@ export default function HostPage() {
       </header>
 
       {/* Main Stage Content */}
-      <div className="flex-1 flex flex-col justify-center px-4 py-6 sm:px-8">
+      <div className="relative z-10 flex-1 flex flex-col justify-center px-4 py-6 sm:px-8">
         {/* ---------------- LOBBY PHASE ---------------- */}
         {room.phase === "lobby" && (
           <div className="mx-auto w-full max-w-5xl space-y-6 animate-pop-in">
@@ -1286,11 +1323,18 @@ export default function HostPage() {
             <h2 className="font-reading text-3xl sm:text-5xl font-extrabold">
               Chuẩn Bị Sẵn Sàng Nào!
             </h2>
-            <div
-              key={countdownNum}
-              className="animate-countdown-pop mx-auto flex h-36 w-36 items-center justify-center rounded-full bg-amber-400 text-slate-900 font-display text-7xl font-black shadow-2xl border-8 border-amber-200"
-            >
-              {countdownNum}
+            <div className="relative mx-auto flex h-44 w-44 items-center justify-center">
+              <span className="animate-ripple-out absolute inset-2 rounded-full border-4 border-amber-300/80" />
+              <span
+                style={{ animationDelay: "0.45s" }}
+                className="animate-ripple-out absolute inset-2 rounded-full border-4 border-white/60"
+              />
+              <div
+                key={countdownNum}
+                className="animate-countdown-pop relative flex h-36 w-36 items-center justify-center rounded-full bg-amber-400 text-slate-900 font-display text-7xl font-black shadow-2xl border-8 border-amber-200"
+              >
+                {countdownNum}
+              </div>
             </div>
             <p className="text-indigo-200 font-semibold text-base sm:text-lg">
               {currentQuestion.type === "image_reveal"
@@ -1307,25 +1351,24 @@ export default function HostPage() {
           <div className="mx-auto w-full max-w-5xl space-y-5">
             {/* Consistent Top Action Row (button locked to top-right) */}
             <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
-              <div className="flex items-center gap-3">
-                <span className="rounded-2xl bg-white/15 px-4 py-2 font-reading text-base sm:text-lg font-extrabold">
+              <div className="flex items-center gap-3.5">
+                <span className="rounded-2xl bg-white/15 px-4 py-2 font-reading text-base sm:text-lg font-extrabold backdrop-blur-sm border border-white/10">
                   Câu {room.currentQuestionIndex + 1} /{" "}
                   {room.quiz.questions.length}
                 </span>
-                <div
-                  className={`flex h-14 w-14 items-center justify-center rounded-full font-display text-2xl font-black shadow-lg border-4 transition-colors ${
-                    timeLeftSec <= 5
-                      ? "bg-rose-500 border-rose-200 animate-pulse"
-                      : "bg-amber-400 text-slate-900 border-amber-200"
-                  }`}
-                >
-                  {timeLeftSec}
-                </div>
+                <CircularTimer
+                  secondsLeft={timeLeftSec}
+                  percent={timePercent}
+                  urgent={isUrgent}
+                />
               </div>
 
               <div className="flex items-center justify-between sm:justify-end gap-3 shrink-0">
-                <div className="rounded-2xl bg-white/15 px-4 py-2 text-sm sm:text-base font-bold">
-                  <span className="text-amber-300 text-lg font-extrabold">
+                <div
+                  key={answeredCount}
+                  className="animate-badge-bump rounded-2xl bg-white/15 px-4 py-2 text-sm sm:text-base font-bold backdrop-blur-sm border border-white/15"
+                >
+                  <span className="text-amber-300 text-xl font-black tabular-nums">
                     {answeredCount}
                   </span>{" "}
                   / {room.players.length} bạn đã trả lời
@@ -1372,14 +1415,15 @@ export default function HostPage() {
               </h2>
             </div>
 
-            {/* Answer Option Tiles — Crisp high-legibility Be Vietnam Pro */}
+            {/* Answer Option Tiles — Crisp high-legibility Be Vietnam Pro with staggered wave */}
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
               {currentQuestion.options.map((opt, idx) => {
                 const style = getAnswerStyle(currentQuestion, idx);
                 return (
                   <div
-                    key={idx}
-                    className={`flex items-center gap-4 rounded-2xl p-5 sm:p-6 text-white shadow-xl border-b-4 ${style.solidBg} ${style.border}`}
+                    key={`${room.currentQuestionIndex}-${idx}`}
+                    style={{ animationDelay: `${110 + idx * 85}ms` }}
+                    className={`animate-card-enter flex items-center gap-4 rounded-2xl p-5 sm:p-6 text-white shadow-xl border-b-4 ${style.solidBg} ${style.border}`}
                   >
                     <span className="flex h-12 w-12 shrink-0 items-center justify-center rounded-xl bg-black/20 font-display text-2xl font-black">
                       {style.shape}
@@ -1487,12 +1531,15 @@ export default function HostPage() {
                           {count}
                         </span>
                         <div
-                          className={`w-full max-w-[110px] rounded-t-2xl transition-all duration-500 ${style.solidBg} ${
+                          className={`animate-bar-grow w-full max-w-[110px] rounded-t-2xl ${style.solidBg} ${
                             isCorrect
                               ? "ring-4 ring-emerald-300 shadow-lg"
                               : "opacity-55"
                           }`}
-                          style={{ height: `${heightPct}%` }}
+                          style={{
+                            height: `${heightPct}%`,
+                            animationDelay: `${idx * 90}ms`,
+                          }}
                         />
                         <span className="font-reading text-sm sm:text-base font-bold">
                           {style.shape} {style.label}
@@ -1511,13 +1558,19 @@ export default function HostPage() {
                 return (
                   <div
                     key={idx}
-                    className={`flex items-center justify-between gap-3 rounded-2xl p-4 sm:p-5 text-white border-b-4 transition-all ${style.solidBg} ${style.border} ${
+                    className={`relative overflow-hidden flex items-center justify-between gap-3 rounded-2xl p-4 sm:p-5 text-white border-b-4 transition-all ${style.solidBg} ${style.border} ${
                       isCorrect
                         ? "ring-4 ring-white shadow-2xl scale-[1.01]"
                         : "opacity-45"
                     }`}
                   >
-                    <div className="flex items-center gap-3 min-w-0">
+                    {isCorrect && (
+                      <span
+                        aria-hidden="true"
+                        className="animate-winner-shine pointer-events-none absolute inset-y-0 w-1/3 bg-gradient-to-r from-transparent via-white/30 to-transparent"
+                      />
+                    )}
+                    <div className="relative flex items-center gap-3 min-w-0">
                       <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-black/20 font-display text-xl font-black">
                         {style.shape}
                       </span>
@@ -1583,6 +1636,7 @@ export default function HostPage() {
                 players={room.players}
                 questionIndex={room.currentQuestionIndex}
                 maxVisible={6}
+                muted={muted}
               />
             </div>
           </div>

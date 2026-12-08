@@ -4,11 +4,13 @@ import { useEffect, useMemo, useState } from "react";
 import { ArrowDown, ArrowUp, Flame, Minus } from "lucide-react";
 import { Player } from "@/types/game";
 import { AnimatedScore } from "@/components/AnimatedScore";
+import { soundFX } from "@/lib/sounds";
 
 interface AnimatedLeaderboardProps {
   players: Player[];
   questionIndex: number;
   maxVisible?: number;
+  muted?: boolean;
 }
 
 const ROW_HEIGHT = 80; // px
@@ -28,6 +30,7 @@ export function AnimatedLeaderboard({
   players,
   questionIndex,
   maxVisible = 6,
+  muted = false,
 }: AnimatedLeaderboardProps) {
   // "initial" = positioned at previous ranks; "scoring" = points counting up; "reordered" = sliding to new ranks
   const [stage, setStage] = useState<"initial" | "scoring" | "reordered">("initial");
@@ -71,13 +74,44 @@ export function AnimatedLeaderboard({
 
   useEffect(() => {
     setStage("initial");
-    const t1 = setTimeout(() => setStage("scoring"), 220);
-    const t2 = setTimeout(() => setStage("reordered"), 950);
+    const hasScoreGains = items.some((it) => it.player.lastPointsEarned > 0);
+    const hasRankChange = items.some((it) => it.rankDelta !== 0);
+    let tickInterval: ReturnType<typeof setInterval> | null = null;
+
+    const t1 = setTimeout(() => {
+      setStage("scoring");
+      if (hasScoreGains && !muted) {
+        let tickCount = 0;
+        const totalTicks = 10;
+        soundFX.scoreTick(false, 0);
+        tickInterval = setInterval(() => {
+          tickCount += 1;
+          soundFX.scoreTick(false, tickCount / totalTicks);
+          if (tickCount >= totalTicks && tickInterval) {
+            clearInterval(tickInterval);
+            tickInterval = null;
+          }
+        }, 70);
+      }
+    }, 220);
+
+    const t2 = setTimeout(() => {
+      setStage("reordered");
+      if (tickInterval) {
+        clearInterval(tickInterval);
+        tickInterval = null;
+      }
+      if (!muted && (hasRankChange || hasScoreGains)) {
+        soundFX.rankSwap(false, hasRankChange);
+      }
+    }, 980);
+
     return () => {
       clearTimeout(t1);
       clearTimeout(t2);
+      if (tickInterval) clearInterval(tickInterval);
     };
-  }, [questionIndex, players]);
+  }, [questionIndex, players, items, muted]);
 
   const containerHeight = visibleCount * ROW_STEP - ROW_GAP + 16;
 

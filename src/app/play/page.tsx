@@ -47,6 +47,7 @@ import {
 import { soundFX } from "@/lib/sounds";
 import { ProgressiveImageReveal } from "@/components/ProgressiveImageReveal";
 import { AnimatedScore } from "@/components/AnimatedScore";
+import { StageBackdrop } from "@/components/StageBackdrop";
 
 function getOrCreateTabPlayerId(): string {
   if (typeof window === "undefined") return "player-ssr";
@@ -204,6 +205,18 @@ function PlayerGameInner() {
         });
       } else {
         soundFX.wrong(mutedRef.current);
+      }
+    } else if (room.phase === "leaderboard") {
+      lastFeedbackKeyRef.current = key;
+      if ((me.lastPointsEarned ?? 0) > 0 && !mutedRef.current) {
+        let count = 0;
+        const total = 8;
+        soundFX.scoreTick(false, 0);
+        const iv = setInterval(() => {
+          count += 1;
+          soundFX.scoreTick(false, count / total);
+          if (count >= total) clearInterval(iv);
+        }, 80);
       }
     } else if (room.phase === "finished") {
       lastFeedbackKeyRef.current = key;
@@ -545,9 +558,11 @@ function PlayerGameInner() {
   const answeredPct = Math.min(100, Math.round((answeredCount / totalPlayers) * 100));
 
   return (
-    <main className="min-h-screen flex flex-col bg-gradient-to-b from-sky-50 via-[#FFFDF7] to-indigo-50/70 text-slate-900">
+    <main className="relative min-h-screen flex flex-col overflow-hidden bg-gradient-to-b from-sky-50 via-[#FFFDF7] to-indigo-50/70 text-slate-900">
+      <StageBackdrop mood="player" />
+
       {/* Compact Player Header */}
-      <header className="flex items-center justify-between gap-2 bg-white px-4 py-3 shadow-sm border-b border-slate-200">
+      <header className="relative z-10 flex items-center justify-between gap-2 bg-white/95 backdrop-blur-sm px-4 py-3 shadow-sm border-b border-slate-200">
         <div className="flex items-center gap-2.5 min-w-0">
           <span className="text-2xl sm:text-3xl">{displayAvatar}</span>
           <div className="min-w-0">
@@ -602,7 +617,7 @@ function PlayerGameInner() {
       </header>
 
       {/* Main Player Area */}
-      <div className="flex-1 flex flex-col justify-center px-4 py-6 max-w-2xl w-full mx-auto">
+      <div className="relative z-10 flex-1 flex flex-col justify-center px-4 py-6 max-w-2xl w-full mx-auto">
         {/* ---------------- LOBBY WAITING ---------------- */}
         {room.phase === "lobby" && (
           <div className="rounded-3xl bg-white p-7 sm:p-10 text-center shadow-xl border-2 border-sky-200 space-y-5 animate-pop-in">
@@ -711,10 +726,11 @@ function PlayerGameInner() {
                     const style = getAnswerStyle(currentQuestion, idx);
                     return (
                       <button
-                        key={idx}
+                        key={`${room.currentQuestionIndex}-${idx}`}
+                        style={{ animationDelay: `${80 + idx * 75}ms` }}
                         type="button"
                         onClick={() => handleSelectAnswer(idx)}
-                        className={`btn-3d flex items-center gap-3.5 rounded-2xl p-4 sm:p-5 text-left text-white shadow-lg border-b-4 cursor-pointer ${style.bg} ${style.border}`}
+                        className={`animate-card-enter btn-3d flex items-center gap-3.5 rounded-2xl p-4 sm:p-5 text-left text-white shadow-lg border-b-4 cursor-pointer ${style.bg} ${style.border}`}
                       >
                         <span className="flex h-12 w-12 shrink-0 items-center justify-center rounded-xl bg-black/20 font-display text-2xl font-black">
                           {style.shape}
